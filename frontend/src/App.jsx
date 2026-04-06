@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { calculate } from './calculator.js';
 
 const BUTTONS = [
   ['Clear', 'Backspace', '%', '÷'],
@@ -12,8 +13,6 @@ const OPERATOR_SET = new Set(['+', '-', 'x', '÷']);
 
 function App() {
   const [expression, setExpression] = useState('');
-  const [loading, setLoading] = useState(false);
-
   const displayValue = useMemo(() => expression || '0', [expression]);
 
   const appendValue = (value) => {
@@ -73,40 +72,20 @@ function App() {
     });
   };
 
-  const handleEquals = async () => {
+  const handleEquals = () => {
     if (!expression || expression === 'Error' || OPERATOR_SET.has(expression.at(-1))) {
       return;
     }
 
-    setLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/calculate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ expression })
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Calculation failed');
-      }
-
-      setExpression(data.result);
+      const result = calculate(expression);
+      setExpression(result);
     } catch (error) {
       setExpression('Error');
-      console.error(error);
-    } finally {
-      setLoading(false);
     }
   };
 
   const onButtonClick = (label) => {
-    if (loading) {
-      return;
-    }
-
     if (label === 'Clear') {
       handleClear();
       return;
@@ -134,7 +113,7 @@ function App() {
     <main className="app-shell">
       <section className="calculator">
         <div className="display" title={displayValue}>
-          {loading ? 'Calculating...' : displayValue}
+          {displayValue}
         </div>
 
         <div className="grid">
